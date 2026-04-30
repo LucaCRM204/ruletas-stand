@@ -299,6 +299,66 @@
             color: var(--gold-light);
         }
 
+        /* Selector de Modelo */
+        .modelo-section {
+            margin-bottom: 14px;
+        }
+
+        .modelo-section .label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            color: var(--gold-light);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .modelo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .modelo-pill {
+            background: rgba(0,0,0,0.4);
+            border: 1.5px solid rgba(212,175,55,0.2);
+            border-radius: 10px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            color: rgba(255,255,255,0.75);
+            text-transform: uppercase;
+            line-height: 1.2;
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modelo-pill.active {
+            background: rgba(212,175,55,0.15);
+            border-color: var(--gold);
+            color: var(--gold-light);
+            box-shadow: 0 3px 12px rgba(212,175,55,0.25);
+        }
+
+        .modelo-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 14px;
+            font-size: 11px;
+            color: rgba(255,255,255,0.4);
+            font-style: italic;
+            background: rgba(0,0,0,0.2);
+            border-radius: 10px;
+            border: 1px dashed rgba(212,175,55,0.2);
+        }
+
         .form-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -818,6 +878,14 @@
                         <span class="err-msg" id="err-marca"></span>
                     </div>
 
+                    <div class="modelo-section" id="modelo-section">
+                        <span class="label">¿Qué modelo te interesa?</span>
+                        <div class="modelo-grid" id="modelo-grid">
+                            <div class="modelo-empty">Primero elegí una marca</div>
+                        </div>
+                        <span class="err-msg" id="err-modelo"></span>
+                    </div>
+
                     <form id="lead-form" class="form-grid" novalidate>
                         <div class="field">
                             <label for="nombre">Nombre</label>
@@ -947,10 +1015,21 @@
         ];
 
         // ============================================
+        // MODELOS POR MARCA (grilla 2026)
+        // ============================================
+        const MODELOS_POR_MARCA = {
+            vw: ['Tera Trend', 'T-Cross Trendline', 'Nivus Trendline', 'Amarok Trendline', 'Taos Comfortline', 'Virtus MSI MT'],
+            fiat: ['Titano Freedom', 'Argo Drive', 'Cronos Drive', 'Fastback Turbo', 'Mobi Trekking', 'Toro Freedom', 'Pulse Drive', 'Fiorino Endurance', 'Strada Freedom CD'],
+            peugeot: ['208 Allure MT', '208 Allure AT', '2008 Active', '2008 Allure T200', 'Partner Confort', 'Expert L3'],
+            renault: ['Kwid Iconic', 'Kardian Evolution', 'Duster Intens', 'Kangoo II Stepway', 'Kangoo II Express 2A', 'Kangoo II Express 5A', 'Master 2.3 dCi', 'Oroch Emotion', 'Arkana Esprit Alpine']
+        };
+
+        // ============================================
         // ESTADO
         // ============================================
         let state = {
             marca: null,
+            modelo: null,
             usado: null,
             spinning: false,
             currentRotation: 0,
@@ -1139,6 +1218,7 @@
                     telefono: f.telefono,
                     marca: f.marca,
                     marca_pretty: prettyMarca(f.marca),
+                    modelo: f.modelo || '',
                     premio: premio.nombre,
                     premio_emoji: premio.emoji,
                     premio_destacado: premio.destacado,
@@ -1198,6 +1278,7 @@
                 ``,
                 `Email: ${f.email}`,
                 `Marca de interés: ${prettyMarca(f.marca)}`,
+                `Modelo de interés: ${f.modelo || 'No especificado'}`,
                 `Auto usado: ${usadoTxt}`,
                 `Fecha: ${new Date().toLocaleString('es-AR')}`
             ].join('\n');
@@ -1206,7 +1287,7 @@
                 nombre: `${f.nombre} ${f.apellido}`.trim(),
                 telefono: f.telefono,
                 email: f.email,
-                modelo: 'Consultar',
+                modelo: f.modelo || 'Consultar',
                 marca: f.marca,
                 formaPago: 'Plan de ahorro',
                 fuente: CONFIG.FUENTE,
@@ -1256,9 +1337,11 @@
             document.querySelectorAll('.field input, .field select').forEach(el => el.classList.remove('error'));
             document.querySelectorAll('.err-msg').forEach(el => el.textContent = '');
             document.getElementById('usado-extra').classList.remove('visible');
+            document.getElementById('modelo-grid').innerHTML = '<div class="modelo-empty">Primero elegí una marca</div>';
 
             state = {
                 marca: null,
+                modelo: null,
                 usado: null,
                 spinning: false,
                 currentRotation: 0,
@@ -1302,9 +1385,15 @@
             ['nombre', 'apellido', 'email', 'telefono'].forEach(clearErr);
             document.getElementById('err-usado').textContent = '';
             document.getElementById('err-marca').textContent = '';
+            document.getElementById('err-modelo').textContent = '';
 
             if (!state.marca) {
                 document.getElementById('err-marca').textContent = 'Tocá una marca';
+                ok = false;
+            }
+
+            if (state.marca && !state.modelo) {
+                document.getElementById('err-modelo').textContent = 'Elegí un modelo';
                 ok = false;
             }
 
@@ -1328,6 +1417,7 @@
             if (ok) {
                 state.formData = {
                     marca: state.marca,
+                    modelo: state.modelo,
                     nombre, apellido, email,
                     telefono: telDigits,
                     usado: state.usado,
@@ -1342,11 +1432,34 @@
         // ============================================
         // EVENTOS
         // ============================================
+        function renderModelos(marca) {
+            const grid = document.getElementById('modelo-grid');
+            const modelos = MODELOS_POR_MARCA[marca] || [];
+            if (modelos.length === 0) {
+                grid.innerHTML = '<div class="modelo-empty">Primero elegí una marca</div>';
+                return;
+            }
+            grid.innerHTML = modelos.map(m =>
+                `<div class="modelo-pill" data-modelo="${m.replace(/"/g, '&quot;')}">${m}</div>`
+            ).join('');
+            // Reattach listeners
+            grid.querySelectorAll('.modelo-pill').forEach(pill => {
+                pill.addEventListener('click', () => {
+                    grid.querySelectorAll('.modelo-pill').forEach(p => p.classList.remove('active'));
+                    pill.classList.add('active');
+                    state.modelo = pill.dataset.modelo;
+                    document.getElementById('err-modelo').textContent = '';
+                });
+            });
+        }
+
         document.querySelectorAll('.marca-pill').forEach(pill => {
             pill.addEventListener('click', () => {
                 document.querySelectorAll('.marca-pill').forEach(p => p.classList.remove('active'));
                 pill.classList.add('active');
                 state.marca = pill.dataset.marca;
+                state.modelo = null; // reset modelo cuando cambia marca
+                renderModelos(state.marca);
                 document.getElementById('err-marca').textContent = '';
             });
         });

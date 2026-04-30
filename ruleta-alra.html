@@ -219,6 +219,53 @@
             font-weight: 500;
         }
 
+        /* Selector de Modelo */
+        .modelo-section {
+            margin-bottom: 16px;
+        }
+
+        .modelo-section .label {
+            font-size: 10px;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            color: var(--gold-light);
+            text-transform: uppercase;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .modelo-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+
+        .modelo-pill {
+            background: rgba(0,0,0,0.3);
+            border: 1.5px solid rgba(201,162,39,0.3);
+            border-radius: 10px;
+            padding: 10px 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-align: center;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 16px;
+            letter-spacing: 1.5px;
+            color: rgba(255,255,255,0.75);
+            line-height: 1.2;
+            min-height: 38px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modelo-pill.active {
+            background: var(--gold);
+            border-color: var(--gold);
+            color: var(--navy-deep);
+            box-shadow: 0 4px 16px rgba(201,162,39,0.4);
+        }
+
         .form-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -699,6 +746,19 @@
                     <h1 class="form-title">DEJANOS TUS DATOS<br><span class="accent">Y A GIRAR LA RULETA</span></h1>
                     <p class="form-subtitle">Completá el formulario para participar. ¡Todos ganan un premio!</p>
 
+                    <div class="modelo-section">
+                        <span class="label">¿Qué modelo te interesa?</span>
+                        <div class="modelo-grid" id="modelo-grid">
+                            <div class="modelo-pill" data-modelo="Tera Trend">Tera Trend</div>
+                            <div class="modelo-pill" data-modelo="T-Cross Trendline">T-Cross Trendline</div>
+                            <div class="modelo-pill" data-modelo="Nivus Trendline">Nivus Trendline</div>
+                            <div class="modelo-pill" data-modelo="Amarok Trendline">Amarok Trendline</div>
+                            <div class="modelo-pill" data-modelo="Taos Comfortline">Taos Comfortline</div>
+                            <div class="modelo-pill" data-modelo="Virtus MSI MT">Virtus MSI MT</div>
+                        </div>
+                        <span class="err-msg" id="err-modelo"></span>
+                    </div>
+
                     <form id="lead-form" class="form-grid" novalidate>
                         <div class="field">
                             <label for="nombre">Nombre</label>
@@ -833,6 +893,7 @@
         // ESTADO
         // ============================================
         let state = {
+            modelo: null,
             usado: null,
             spinning: false,
             currentRotation: 0,
@@ -1030,6 +1091,7 @@
                     apellido: f.apellido,
                     email: f.email,
                     telefono: f.telefono,
+                    modelo: f.modelo || '',
                     premio: premio.nombre,
                     premio_emoji: premio.emoji,
                     premio_destacado: premio.destacado,
@@ -1088,6 +1150,7 @@
                 `🏆 PREMIO GANADO: ${premio.nombre}${premio.destacado ? ' ⭐ DESTACADO' : ''}`,
                 ``,
                 `Email: ${f.email}`,
+                `Modelo de interés: ${f.modelo || 'No especificado'}`,
                 `Auto usado: ${usadoTxt}`,
                 `Fecha: ${new Date().toLocaleString('es-AR')}`
             ].join('\n');
@@ -1096,7 +1159,7 @@
                 nombre: `${f.nombre} ${f.apellido}`.trim(),
                 telefono: f.telefono,
                 email: f.email,
-                modelo: 'Consultar',
+                modelo: f.modelo || 'Consultar',
                 marca: CONFIG.MARCA,
                 fuente: CONFIG.FUENTE,
                 origen: CONFIG.ORIGEN,
@@ -1142,12 +1205,14 @@
             // limpiar form
             document.getElementById('lead-form').reset();
             document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.modelo-pill').forEach(p => p.classList.remove('active'));
             document.querySelectorAll('.field input, .field select').forEach(el => el.classList.remove('error'));
             document.querySelectorAll('.err-msg').forEach(el => el.textContent = '');
             document.getElementById('usado-extra').classList.remove('visible');
 
             // resetear estado
             state = {
+                modelo: null,
                 usado: null,
                 spinning: false,
                 currentRotation: 0,
@@ -1192,6 +1257,12 @@
 
             ['nombre', 'apellido', 'email', 'telefono'].forEach(clearErr);
             document.getElementById('err-usado').textContent = '';
+            document.getElementById('err-modelo').textContent = '';
+
+            if (!state.modelo) {
+                document.getElementById('err-modelo').textContent = 'Elegí un modelo';
+                ok = false;
+            }
 
             const nombre = f('nombre').value.trim();
             const apellido = f('apellido').value.trim();
@@ -1214,6 +1285,7 @@
                 state.formData = {
                     nombre, apellido, email,
                     telefono: telDigits,
+                    modelo: state.modelo,
                     usado: state.usado,
                     usadoMarca: f('usado-marca').value.trim(),
                     usadoModelo: f('usado-modelo').value.trim(),
@@ -1226,6 +1298,15 @@
         // ============================================
         // EVENTOS
         // ============================================
+        document.querySelectorAll('.modelo-pill').forEach(pill => {
+            pill.addEventListener('click', () => {
+                document.querySelectorAll('.modelo-pill').forEach(p => p.classList.remove('active'));
+                pill.classList.add('active');
+                state.modelo = pill.dataset.modelo;
+                document.getElementById('err-modelo').textContent = '';
+            });
+        });
+
         document.querySelectorAll('.toggle-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 document.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
